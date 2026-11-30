@@ -66,7 +66,7 @@ func TestFetchCachesUnderURLPath(t *testing.T) {
 	now := time.Date(2026, 10, 11, 0, 0, 0, 0, time.UTC)
 	u := srv.URL + "/content/OnDieCA/crls/OnDie_CA_CSME_Indirect.crl"
 
-	r, err := fetch.New(fetch.WithCacheDir(dir), fetch.WithTime(now)).FetchCRL(ctx, u)
+	r, err := fetch.New(fetch.WithPrivateNetworks(true), fetch.WithCacheDir(dir), fetch.WithTime(now)).FetchCRL(ctx, u)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,25 +86,25 @@ func TestFetchCachesUnderURLPath(t *testing.T) {
 	}
 
 	// A new fetcher within max age uses the cache without a request.
-	r, err = fetch.New(fetch.WithCacheDir(dir), fetch.WithTime(now.Add(time.Hour))).FetchCRL(ctx, u)
+	r, err = fetch.New(fetch.WithPrivateNetworks(true), fetch.WithCacheDir(dir), fetch.WithTime(now.Add(time.Hour))).FetchCRL(ctx, u)
 	if err != nil || r.Origin != fetch.OriginCache || srv.requests.Load() != 1 {
 		t.Fatalf("origin %v err %v requests %d", r.Origin, err, srv.requests.Load())
 	}
 
 	// After max age the server is asked; it answers 304 for the same ETag.
-	r, err = fetch.New(fetch.WithCacheDir(dir), fetch.WithTime(now.Add(48*time.Hour))).FetchCRL(ctx, u)
+	r, err = fetch.New(fetch.WithPrivateNetworks(true), fetch.WithCacheDir(dir), fetch.WithTime(now.Add(48*time.Hour))).FetchCRL(ctx, u)
 	if err != nil || r.Origin != fetch.OriginNotModified || srv.requests.Load() != 2 {
 		t.Fatalf("origin %v err %v requests %d", r.Origin, err, srv.requests.Load())
 	}
 
 	// Server down: the stale copy is used with a warning.
 	srv.status.Store(http.StatusInternalServerError)
-	r, err = fetch.New(fetch.WithCacheDir(dir), fetch.WithTime(now.Add(96*time.Hour))).FetchCRL(ctx, u)
+	r, err = fetch.New(fetch.WithPrivateNetworks(true), fetch.WithCacheDir(dir), fetch.WithTime(now.Add(96*time.Hour))).FetchCRL(ctx, u)
 	if err != nil || r.Origin != fetch.OriginStaleCache || r.Warning == "" {
 		t.Fatalf("origin %v err %v warning %q", r.Origin, err, r.Warning)
 	}
 
-	entries, err := fetch.New(fetch.WithCacheDir(dir)).List()
+	entries, err := fetch.New(fetch.WithPrivateNetworks(true), fetch.WithCacheDir(dir)).List()
 	if err != nil || len(entries) != 1 || entries[0].Meta.URL != u {
 		t.Fatalf("list: %v %+v", err, entries)
 	}
@@ -119,11 +119,11 @@ func TestFetchRejectsRollback(t *testing.T) {
 	srv := newServer(t, newer)
 	srv.noETag.Store(true)
 	dir := t.TempDir()
-	if _, err := fetch.New(fetch.WithCacheDir(dir), fetch.WithTime(now)).FetchCRL(ctx, srv.URL+"/x.crl"); err != nil {
+	if _, err := fetch.New(fetch.WithPrivateNetworks(true), fetch.WithCacheDir(dir), fetch.WithTime(now)).FetchCRL(ctx, srv.URL+"/x.crl"); err != nil {
 		t.Fatal(err)
 	}
 	srv.body.Store(&older)
-	r, err := fetch.New(fetch.WithCacheDir(dir), fetch.WithTime(now), fetch.WithMaxAge(0)).FetchCRL(ctx, srv.URL+"/x.crl")
+	r, err := fetch.New(fetch.WithPrivateNetworks(true), fetch.WithCacheDir(dir), fetch.WithTime(now), fetch.WithMaxAge(0)).FetchCRL(ctx, srv.URL+"/x.crl")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -133,15 +133,15 @@ func TestFetchRejectsRollback(t *testing.T) {
 }
 
 func TestFetchOfflineAndErrors(t *testing.T) {
-	f := fetch.New(fetch.WithCacheDir(t.TempDir()), fetch.WithOffline(true))
+	f := fetch.New(fetch.WithPrivateNetworks(true), fetch.WithCacheDir(t.TempDir()), fetch.WithOffline(true))
 	if _, err := f.FetchCRL(ctx, "https://example.invalid/a.crl"); !errors.Is(err, fetch.ErrOffline) {
 		t.Errorf("offline: %v", err)
 	}
-	if _, err := fetch.New().FetchCRL(ctx, "ldap://example/a.crl"); err == nil {
+	if _, err := fetch.New(fetch.WithPrivateNetworks(true)).FetchCRL(ctx, "ldap://example/a.crl"); err == nil {
 		t.Error("ldap accepted")
 	}
 	srv := newServer(t, []byte("not a crl"))
-	if _, err := fetch.New().FetchCRL(ctx, srv.URL+"/a.crl"); err == nil {
+	if _, err := fetch.New(fetch.WithPrivateNetworks(true)).FetchCRL(ctx, srv.URL+"/a.crl"); err == nil {
 		t.Error("garbage accepted")
 	}
 }

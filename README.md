@@ -147,6 +147,14 @@ is used with a warning. A CRL with a lower CRL number never replaces a newer
 cached one. `-offline` uses the cache only, `-no-fetch` disables all
 downloads (CRLs and AIA), `-crl file` adds local CRLs.
 
+URLs come from certificates and vendor submissions, which anyone can make, so
+downloads reach the public internet only: an address that is loopback,
+private (RFC 1918, ULA), link-local (cloud metadata), CGNAT, multicast or
+reserved is refused where it is dialed - after DNS and on every redirect (at
+most 5, http(s) only). A proxy from `HTTPS_PROXY`/`HTTP_PROXY` is used as
+such. In Go, `fetch.WithPrivateNetworks(true)` lifts the check (a mirror on a
+private network); a client given with `fetch.WithClient` is the caller's.
+
 ## Proving the TPM is genuine (`-prove`)
 
 A trusted chain shows that the EK certificate stored in the TPM was issued
