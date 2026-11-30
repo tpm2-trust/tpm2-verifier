@@ -70,6 +70,7 @@ type Meta struct {
 // Fetcher downloads and caches CRLs and AIA issuer certificates. The zero value is not usable; use New.
 type Fetcher struct {
 	client   *http.Client
+	private  bool
 	cacheDir string
 	maxAge   time.Duration
 	offline  bool
@@ -83,8 +84,15 @@ type Fetcher struct {
 // Option configures a Fetcher.
 type Option func(*Fetcher)
 
-// WithClient sets the HTTP client.
+// WithClient sets the HTTP client. It replaces the Fetcher's own, and with
+// it the check that every address is public (WithPrivateNetworks): a client
+// given here is trusted with the URLs certificates and submissions name.
 func WithClient(c *http.Client) Option { return func(f *Fetcher) { f.client = c } }
+
+// WithPrivateNetworks lets the Fetcher's own client reach addresses that are
+// not on the public internet (Public): a mirror on a private network, a test
+// server on loopback. Off by default.
+func WithPrivateNetworks(allow bool) Option { return func(f *Fetcher) { f.private = allow } }
 
 // WithCacheDir sets the cache directory; "" disables caching.
 func WithCacheDir(dir string) Option { return func(f *Fetcher) { f.cacheDir = dir } }
@@ -113,7 +121,6 @@ func DefaultCacheDir() (string, error) {
 // New returns a Fetcher. Without WithCacheDir nothing is cached.
 func New(opts ...Option) *Fetcher {
 	f := &Fetcher{
-		client:  &http.Client{Timeout: 20 * time.Second},
 		maxAge:  24 * time.Hour,
 		maxSize: 16 << 20,
 		now:     time.Now,
@@ -121,6 +128,9 @@ func New(opts ...Option) *Fetcher {
 	}
 	for _, o := range opts {
 		o(f)
+	}
+	if f.client == nil {
+		f.client = newClient(f.private)
 	}
 	return f
 }
