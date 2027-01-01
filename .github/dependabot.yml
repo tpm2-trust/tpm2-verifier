@@ -6,9 +6,17 @@ updates:
       interval: "daily"
     # The golang.org/x modules included.
 
-  # The actions the workflows use: a major behind means the deprecated
-  # Node runtime, and the warning in every job's log.
+  # The actions the workflows and the composite action use: a major behind
+  # means the deprecated Node runtime, and the warning in every job's log.
   - package-ecosystem: "github-actions"
-    directory: "/"
+    directories:
+      - "/"
+      - "/.github/actions/go-latest"
+    schedule:
+      interval: "weekly"
+
+  # The base image of the Debian package's build.
+  - package-ecosystem: "docker"
+    directory: "/packaging/deb"
     schedule:
       interval: "weekly"
