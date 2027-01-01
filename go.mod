@@ -4,7 +4,7 @@ go 1.24.0
 
 require (
 	github.com/google/go-tpm v0.9.9-0.20261030171821-c395998989d7
-	go.yaml.in/yaml/v3 v3.0.4
+	go.yaml.in/yaml/v3 v3.0.6
 )
 
 require golang.org/x/sys v0.8.0 // indirect
