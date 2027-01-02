@@ -8,8 +8,8 @@ sudo tpm2-verifier debug-anon -o tpm2-verifier-debug-anon.tar.gz
 ```
 
 It contains no data that identifies your TPM: no EK certificate, no
-per-device CA certificate, no serial numbers, keys or NV content (see the
-README of the repository). Check the list it prints before sending.
+per-device CA certificate, no serial numbers, keys or NV content (see
+[docs/DEBUG-BUNDLES.md](../docs/DEBUG-BUNDLES.md#adding-a-vendor-without-revealing-the-tpm-debug-anon)). Check the list it prints before sending.
 
 Submit it either
 
